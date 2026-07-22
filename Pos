@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نقطة البيع</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --ink:#1c1a17;
+    --panel:#242220;
+    --panel-2:#2d2a27;
+    --paper:#f3ecdd;
+    --paper-2:#e9e0cc;
+    --brass:#c08a3e;
+    --brass-light:#e0ac5f;
+    --green:#5c7a5e;
+    --red:#a24d3d;
+    --line: rgba(243,236,221,0.12);
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'IBM Plex Sans Arabic', sans-serif;
+    background: var(--ink);
+    color: var(--paper);
+    height:100vh;
+    overflow:hidden;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  .app{
+    display:grid;
+    grid-template-columns: 1fr 380px;
+    height:100vh;
+  }
+
+  /* ===== LEFT: product area ===== */
+  .shop{
+    padding:20px 24px;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+  .shop-header{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    border-bottom:1px solid var(--line);
+    padding-bottom:14px;
+  }
+  .shop-header h1{
+    font-size:22px;
+    font-weight:700;
+    letter-spacing:0.5px;
+  }
+  .shop-header .clock{
+    font-size:13px;
+    opacity:0.6;
+  }
+
+  .cats{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .cat-btn{
+    padding:8px 16px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--paper);
+    font-size:13px;
+    cursor:pointer;
+    opacity:0.7;
+    transition:all .15s ease;
+    font-family:inherit;
+  }
+  .cat-btn:hover{opacity:1;}
+  .cat-btn.active{
+    background:var(--brass);
+    border-color:var(--brass);
+    color:#1c1a17;
+    opacity:1;
+    font-weight:600;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap:12px;
+  }
+  .item{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px 12px;
+    cursor:pointer;
+    text-align:right;
+    transition: transform .12s ease, border-color .12s ease;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    min-height:96px;
+  }
+  .item:hover{
+    transform: translateY(-2px);
+    border-color: var(--brass);
+  }
+  .item:active{ transform: translateY(0px) scale(0.98); }
+  .item .name{
+    font-size:14px;
+    font-weight:600;
+    line-height:1.3;
+  }
+  .item .price{
+    font-size:13px;
+    color:var(--brass-light);
+    margin-top:auto;
+  }
+  .item .tag{
+    font-size:10px;
+    opacity:0.5;
+    letter-spacing:0.5px;
+  }
+
+  /* ===== RIGHT: ticket / cart ===== */
+  .ticket-wrap{
+    background: var(--paper);
+    color:var(--ink);
+    display:flex;
+    flex-direction:column;
+    position:relative;
+    box-shadow: -8px 0 24px rgba(0,0,0,0.35);
+  }
+  .ticket-wrap::before{
+    content:"";
+    position:absolute;
+    top:0; bottom:0; left:0;
+    width:1px;
+    background: repeating-linear-gradient(to bottom, var(--ink) 0 6px, transparent 6px 14px);
+    opacity:0.15;
+  }
+
+  .ticket-head{
+    padding:20px 22px 14px;
+    border-bottom:1.5px dashed rgba(28,26,23,0.25);
+  }
+  .ticket-head .store{
+    font-size:15px;
+    font-weight:700;
+    letter-spacing:1px;
+  }
+  .ticket-head .sub{
+    font-size:11px;
+    opacity:0.55;
+    margin-top:2px;
+  }
+
+  .cart-list{
+    flex:1;
+    overflow-y:auto;
+    padding:8px 22px;
+  }
+  .cart-empty{
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    opacity:0.4;
+    font-size:13px;
+    flex-direction:column;
+    gap:6px;
+  }
+  .cart-row{
+    display:grid;
+    grid-template-columns: 1fr auto auto;
+    gap:10px;
+    align-items:center;
+    padding:11px 0;
+    border-bottom:1px dotted rgba(28,26,23,0.18);
+  }
+  .cart-row .name{
+    font-size:13.5px;
+    font-weight:600;
+  }
+  .cart-row .unit{
+    font-size:11px;
+    opacity:0.5;
+  }
+  .qty-ctrl{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    background:rgba(28,26,23,0.06);
+    border-radius:6px;
+    padding:3px;
+  }
+  .qty-ctrl button{
+    width:22px; height:22px;
+    border:none;
+    background:var(--ink);
+    color:var(--paper);
+    border-radius:4px;
+    cursor:pointer;
+    font-size:14px;
+    line-height:1;
+  }
+  .qty-ctrl span{
+    min-width:18px;
+    text-align:center;
+    font-size:13px;
+    font-weight:600;
+  }
+  .row-total{
+    font-size:13.5px;
+    font-weight:700;
+    min-width:64px;
+    text-align:left;
+  }
+  .remove-x{
+    background:none;
+    border:none;
+    color:var(--red);
+    font-size:16px;
+    cursor:pointer;
+    opacity:0.6;
+    padding:0 2px;
+  }
+  .remove-x:hover{opacity:1;}
+
+  .ticket-foot{
+    border-top:1.5px dashed rgba(28,26,23,0.25);
+    padding:16px 22px 20px;
+  }
+  .sum-row{
+    display:flex;
+    justify-content:space-between;
+    font-size:13px;
+    padding:3px 0;
+    opacity:0.75;
+  }
+  .sum-row.total{
+    font-size:19px;
+    font-weight:700;
+    opacity:1;
+    padding-top:10px;
+    margin-top:6px;
+    border-top:1px solid rgba(28,26,23,0.15);
+  }
+  .checkout-btn{
+    width:100%;
+    margin-top:14px;
+    padding:15px;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    border-radius:9px;
+    font-size:15px;
+    font-weight:700;
+    cursor:pointer;
+    font-family:inherit;
+    letter-spacing:0.3px;
+    transition: background .15s ease;
+  }
+  .checkout-btn:hover{ background:#000; }
+  .checkout-btn:disabled{
+    opacity:0.35;
+    cursor:not-allowed;
+  }
+  .clear-btn{
+    width:100%;
+    margin-top:8px;
+    padding:9px;
+    background:none;
+    border:1px solid rgba(28,26,23,0.2);
+    color:var(--ink);
+    border-radius:9px;
+    font-size:12.5px;
+    cursor:pointer;
+    font-family:inherit;
+    opacity:0.6;
+  }
+  .clear-btn:hover{opacity:1;}
+
+  /* ===== receipt modal ===== */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.55);
+    display:flex; align-items:center; justify-content:center;
+    z-index:50;
+  }
+  .receipt-card{
+    background:var(--paper);
+    color:var(--ink);
+    width:320px;
+    max-height:85vh;
+    overflow-y:auto;
+    border-radius:6px;
+    padding:26px 24px;
+    position:relative;
+  }
+  .receipt-card::after{
+    content:"";
+    position:absolute;
+    left:0; right:0; bottom:-1px;
+    height:14px;
+    background:
+      linear-gradient(135deg, var(--paper) 50%, transparent 50%) 0 0/14px 14px repeat-x;
+    transform: translateY(100%);
+  }
+  .r-center{ text-align:center; }
+  .r-title{ font-size:16px; font-weight:700; letter-spacing:1px; }
+  .r-sub{ font-size:11px; opacity:0.55; margin-top:2px; }
+  .r-dash{ border-top:1.5px dashed rgba(28,26,23,0.3); margin:14px 0; }
+  .r-line{ display:flex; justify-content:space-between; font-size:12.5px; margin:5px 0; }
+  .r-line .lname{ max-width:180px; }
+  .r-big{ font-size:17px; font-weight:700; }
+  .r-close{
+    width:100%;
+    margin-top:18px;
+    padding:12px;
+    background:var(--brass);
+    border:none;
+    border-radius:8px;
+    font-weight:700;
+    font-family:inherit;
+    cursor:pointer;
+    font-size:13.5px;
+  }
+
+  /* ===== discount ===== */
+  .discount-box{
+    display:flex;
+    gap:6px;
+    margin:10px 0 4px;
+  }
+  .discount-box select{
+    border-radius:7px;
+    border:1px solid rgba(28,26,23,0.2);
+    background:transparent;
+    color:var(--ink);
+    font-size:12px;
+    font-family:inherit;
+    padding:0 6px;
+  }
+  .discount-box input{
+    flex:1;
+    min-width:0;
+    border-radius:7px;
+    border:1px solid rgba(28,26,23,0.2);
+    background:transparent;
+    color:var(--ink);
+    font-size:12.5px;
+    padding:7px 8px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .discount-box button{
+    padding:0 12px;
+    border-radius:7px;
+    border:none;
+    background:var(--ink);
+    color:var(--paper);
+    font-size:12px;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .sum-row.discount{ color:var(--red); }
+  .discount-clear{
+    background:none; border:none; color:var(--red);
+    font-size:11px; cursor:pointer; padding:0; margin-right:6px;
+    text-decoration:underline; opacity:0.75;
+  }
+
+  /* ===== top bar extra ===== */
+  .top-actions{ display:flex; gap:8px; align-items:center; }
+  .icon-btn{
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--paper);
+    border-radius:8px;
+    padding:8px 12px;
+    font-size:12.5px;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .icon-btn:hover{ border-color:var(--brass); }
+
+  /* ===== payment method step ===== */
+  .pay-methods{
+    display:flex;
+    gap:8px;
+    margin:14px 0;
+  }
+  .pay-method{
+    flex:1;
+    padding:12px 6px;
+    border-radius:9px;
+    border:1.5px solid rgba(28,26,23,0.18);
+    background:transparent;
+    color:var(--ink);
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    font-family:inherit;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+  }
+  .pay-method .ic{ font-size:18px; }
+  .pay-method.active{
+    border-color:var(--brass);
+    background:rgba(192,138,62,0.12);
+  }
+  .cash-box{
+    margin-top:12px;
+  }
+  .cash-box label{ font-size:11.5px; opacity:0.6; }
+  .cash-box input{
+    width:100%;
+    margin-top:5px;
+    padding:10px;
+    border-radius:8px;
+    border:1px solid rgba(28,26,23,0.2);
+    background:transparent;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:15px;
+    color:var(--ink);
+  }
+  .change-line{
+    display:flex; justify-content:space-between;
+    margin-top:10px; font-size:13px; font-weight:700;
+  }
+  .change-line.bad{ color:var(--red); }
+  .change-line.good{ color:var(--green); }
+  .confirm-pay-btn{
+    width:100%;
+    margin-top:16px;
+    padding:13px;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    border-radius:9px;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .confirm-pay-btn:disabled{ opacity:0.35; cursor:not-allowed; }
+  .back-link{
+    background:none; border:none; color:var(--ink); opacity:0.5;
+    font-size:12px; cursor:pointer; margin-bottom:6px; font-family:inherit;
+  }
+
+  /* ===== sales history modal ===== */
+  .history-card{
+    background:var(--paper); color:var(--ink);
+    width:380px; max-height:80vh; overflow-y:auto;
+    border-radius:10px; padding:22px;
+  }
+  .hist-summary{
+    display:flex; gap:10px; margin-bottom:16px;
+  }
+  .hist-stat{
+    flex:1; background:rgba(28,26,23,0.05);
+    border-radius:9px; padding:10px; text-align:center;
+  }
+  .hist-stat .n{ font-size:18px; font-weight:700; }
+  .hist-stat .l{ font-size:10.5px; opacity:0.55; margin-top:2px; }
+  .hist-row{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 0; border-bottom:1px dotted rgba(28,26,23,0.18);
+    font-size:12.5px;
+  }
+  .hist-row .meta{ opacity:0.5; font-size:11px; }
+  .hist-empty{ text-align:center; opacity:0.5; padding:30px 0; font-size:13px; }
+
+  /* ===== toast ===== */
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+    background:var(--ink); color:var(--paper);
+    padding:10px 18px; border-radius:8px; font-size:13px;
+    z-index:100; opacity:0; transition:opacity .25s ease;
+    pointer-events:none;
+  }
+  .toast.show{ opacity:1; }
+
+  ::-webkit-scrollbar{ width:8px; }
+  ::-webkit-scrollbar-thumb{ background: rgba(255,255,255,0.15); border-radius:4px; }
+  .ticket-wrap ::-webkit-scrollbar-thumb{ background: rgba(28,26,23,0.2); }
+
+  @media (max-width: 780px){
+    .app{ grid-template-columns: 1fr; grid-template-rows: 1fr 340px; }
+    .ticket-wrap::before{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- المنتجات -->
+  <div class="shop">
+    <div class="shop-header">
+      <h1>مقهى الزاوية</h1>
+      <div class="top-actions">
+        <button class="icon-btn" id="history-btn">📊 سجل المبيعات</button>
+        <div class="clock mono" id="clock">--:--</div>
+      </div>
+    </div>
+    <div class="cats" id="cats"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <!-- الفاتورة -->
+  <div class="ticket-wrap">
+    <div class="ticket-head">
+      <div class="store">فاتورة الطلب</div>
+      <div class="sub" id="ticket-count">لا توجد أصناف</div>
+    </div>
+    <div class="cart-list" id="cart-list">
+      <div class="cart-empty">
+        <div style="font-size:26px;">🧾</div>
+        <div>اضغط على صنف لإضافته للفاتورة</div>
+      </div>
+    </div>
+    <div class="ticket-foot">
+      <div class="discount-box">
+        <select id="discount-type">
+          <option value="percent">%</option>
+          <option value="fixed">ر.س</option>
+        </select>
+        <input type="number" id="discount-value" placeholder="قيمة الخصم" min="0" step="0.01">
+        <button id="apply-discount">تطبيق</button>
+      </div>
+      <div class="sum-row"><span>عدد القطع</span><span class="mono" id="sum-items">0</span></div>
+      <div class="sum-row"><span>المجموع الفرعي</span><span class="mono" id="sum-sub">0.00 ر.س</span></div>
+      <div class="sum-row discount" id="sum-discount-row" style="display:none;">
+        <span>الخصم <button class="discount-clear" id="discount-clear">إزالة</button></span>
+        <span class="mono" id="sum-discount">-0.00 ر.س</span>
+      </div>
+      <div class="sum-row"><span>الضريبة (15%)</span><span class="mono" id="sum-tax">0.00 ر.س</span></div>
+      <div class="sum-row total"><span>الإجمالي</span><span class="mono" id="sum-total">0.00 ر.س</span></div>
+      <button class="checkout-btn" id="checkout-btn" disabled>إتمام الدفع</button>
+      <button class="clear-btn" id="clear-btn">تفريغ الفاتورة</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATALOG = [
+  {id:1, name:"إسبريسو", price:9,  cat:"مشروبات ساخنة", tag:"شعبي"},
+  {id:2, name:"كابتشينو", price:14, cat:"مشروبات ساخنة"},
+  {id:3, name:"لاتيه", price:15, cat:"مشروبات ساخنة"},
+  {id:4, name:"شاي أحمر", price:8,  cat:"مشروبات ساخنة"},
+  {id:5, name:"آيس أمريكانو", price:13, cat:"مشروبات باردة"},
+  {id:6, name:"موهيتو", price:17, cat:"مشروبات باردة", tag:"جديد"},
+  {id:7, name:"عصير برتقال", price:12, cat:"مشروبات باردة"},
+  {id:8, name:"ميلك شيك فراولة", price:18, cat:"مشروبات باردة"},
+  {id:9, name:"كرواسون جبن", price:11, cat:"مخبوزات"},
+  {id:10,name:"مافن شوكولاتة", price:10, cat:"مخبوزات"},
+  {id:11,name:"دونات", price:7,  cat:"مخبوزات"},
+  {id:12,name:"كوكيز", price:6,  cat:"مخبوزات", tag:"شعبي"},
+  {id:13,name:"شطيرة تركي", price:22, cat:"مأكولات"},
+  {id:14,name:"سلطة سيزر", price:24, cat:"مأكولات"},
+  {id:15,name:"بيتزا مارغريتا", price:28, cat:"مأكولات"},
+];
+
+const TAX_RATE = 0.15;
+let cart = {}; // id -> qty
+let activeCat = "الكل";
+let discount = { type:'percent', value:0 }; // active discount
+
+function showToast(msg){
+  let t = document.getElementById('toast');
+  if(!t){
+    t = document.createElement('div');
+    t.id='toast'; t.className='toast';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+function calcTotals(){
+  const ids = Object.keys(cart).filter(id=>cart[id]>0);
+  let totalItems=0, subtotal=0;
+  ids.forEach(id=>{
+    const item = itemById(Number(id));
+    totalItems += cart[id];
+    subtotal += item.price*cart[id];
+  });
+  let discountAmount = 0;
+  if(discount.value>0){
+    discountAmount = discount.type==='percent'
+      ? subtotal * (discount.value/100)
+      : Math.min(discount.value, subtotal);
+  }
+  const taxable = Math.max(subtotal - discountAmount, 0);
+  const tax = taxable*TAX_RATE;
+  const total = taxable+tax;
+  return { ids, totalItems, subtotal, discountAmount, tax, total };
+}
+
+const cats = ["الكل", ...new Set(CATALOG.map(i=>i.cat))];
+
+function renderCats(){
+  const wrap = document.getElementById('cats');
+  wrap.innerHTML = cats.map(c =>
+    `<button class="cat-btn ${c===activeCat?'active':''}" data-cat="${c}">${c}</button>`
+  ).join('');
+  wrap.querySelectorAll('.cat-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      activeCat = btn.dataset.cat;
+      renderCats();
+      renderGrid();
+    });
+  });
+}
+
+function renderGrid(){
+  const grid = document.getElementById('grid');
+  const items = activeCat==="الكل" ? CATALOG : CATALOG.filter(i=>i.cat===activeCat);
+  grid.innerHTML = items.map(i => `
+    <div class="item" data-id="${i.id}">
+      ${i.tag ? `<div class="tag">${i.tag}</div>` : ''}
+      <div class="name">${i.name}</div>
+      <div class="price mono">${i.price.toFixed(2)} ر.س</div>
+    </div>
+  `).join('');
+  grid.querySelectorAll('.item').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      const id = Number(el.dataset.id);
+      cart[id] = (cart[id]||0) + 1;
+      renderCart();
+    });
+  });
+}
+
+function itemById(id){ return CATALOG.find(i=>i.id===id); }
+
+function renderCart(){
+  const list = document.getElementById('cart-list');
+  const ids = Object.keys(cart).filter(id=>cart[id]>0);
+
+  if(ids.length===0){
+    list.innerHTML = `<div class="cart-empty"><div style="font-size:26px;">🧾</div><div>اضغط على صنف لإضافته للفاتورة</div></div>`;
+  } else {
+    list.innerHTML = ids.map(id=>{
+      const item = itemById(Number(id));
+      const qty = cart[id];
+      const lineTotal = (item.price*qty).toFixed(2);
+      return `
+        <div class="cart-row" data-id="${id}">
+          <div>
+            <div class="name">${item.name}</div>
+            <div class="unit mono">${item.price.toFixed(2)} ر.س / قطعة</div>
+          </div>
+          <div class="qty-ctrl">
+            <button class="minus">−</button>
+            <span>${qty}</span>
+            <button class="plus">+</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="row-total mono">${lineTotal}</span>
+            <button class="remove-x" title="حذف">✕</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    list.querySelectorAll('.cart-row').forEach(row=>{
+      const id = row.dataset.id;
+      row.querySelector('.plus').addEventListener('click', ()=>{
+        cart[id]++; renderCart();
+      });
+      row.querySelector('.minus').addEventListener('click', ()=>{
+        cart[id]--; if(cart[id]<=0) delete cart[id];
+        renderCart();
+      });
+      row.querySelector('.remove-x').addEventListener('click', ()=>{
+        delete cart[id]; renderCart();
+      });
+    });
+  }
+
+  // sums
+  const { totalItems, subtotal, discountAmount, tax, total } = calcTotals();
+
+  document.getElementById('ticket-count').textContent = ids.length ? `${ids.length} صنف مختلف` : 'لا توجد أصناف';
+  document.getElementById('sum-items').textContent = totalItems;
+  document.getElementById('sum-sub').textContent = subtotal.toFixed(2)+' ر.س';
+  document.getElementById('sum-tax').textContent = tax.toFixed(2)+' ر.س';
+  document.getElementById('sum-total').textContent = total.toFixed(2)+' ر.س';
+  document.getElementById('checkout-btn').disabled = ids.length===0;
+
+  const discRow = document.getElementById('sum-discount-row');
+  if(discountAmount>0){
+    discRow.style.display='flex';
+    document.getElementById('sum-discount').textContent = '-'+discountAmount.toFixed(2)+' ر.س';
+  } else {
+    discRow.style.display='none';
+  }
+}
+
+document.getElementById('clear-btn').addEventListener('click', ()=>{
+  cart = {};
+  discount = { type:'percent', value:0 };
+  document.getElementById('discount-value').value='';
+  renderCart();
+});
+
+document.getElementById('apply-discount').addEventListener('click', ()=>{
+  const type = document.getElementById('discount-type').value;
+  const val = parseFloat(document.getElementById('discount-value').value);
+  if(!val || val<=0){ showToast('أدخل قيمة خصم صحيحة'); return; }
+  discount = { type, value: val };
+  renderCart();
+  showToast('تم تطبيق الخصم');
+});
+
+document.getElementById('discount-clear').addEventListener('click', ()=>{
+  discount = { type:'percent', value:0 };
+  document.getElementById('discount-value').value='';
+  renderCart();
+});
+
+document.getElementById('checkout-btn').addEventListener('click', ()=>{
+  showPaymentStep();
+});
+
+document.getElementById('history-btn').addEventListener('click', ()=>{
+  showHistory();
+});
+
+const PAYMENT_METHODS = [
+  {id:'cash', label:'نقدًا', icon:'💵'},
+  {id:'card', label:'بطاقة', icon:'💳'},
+  {id:'wallet', label:'محفظة', icon:'📱'},
+];
+
+function showPaymentStep(){
+  const ids = Object.keys(cart).filter(id=>cart[id]>0);
+  if(ids.length===0) return;
+  const { total } = calcTotals();
+
+  let selectedMethod = 'cash';
+
+  const overlay = document.createElement('div');
+  overlay.className='overlay';
+  overlay.innerHTML = `
+    <div class="receipt-card">
+      <div class="r-center">
+        <div class="r-title">طريقة الدفع</div>
+        <div class="r-sub">الإجمالي المستحق: <span class="mono">${total.toFixed(2)} ر.س</span></div>
+      </div>
+      <div class="pay-methods" id="pay-methods">
+        ${PAYMENT_METHODS.map(m => `
+          <button class="pay-method ${m.id==='cash'?'active':''}" data-id="${m.id}">
+            <span class="ic">${m.icon}</span><span>${m.label}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div id="cash-section" class="cash-box">
+        <label>المبلغ المستلم من العميل</label>
+        <input type="number" id="cash-received" placeholder="0.00" min="0" step="0.01">
+        <div class="change-line" id="change-line"></div>
+      </div>
+      <button class="confirm-pay-btn" id="confirm-pay-btn">تأكيد الدفع</button>
+      <button class="back-link" id="pay-back">‹ رجوع للفاتورة</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  const cashSection = overlay.querySelector('#cash-section');
+  const cashInput = overlay.querySelector('#cash-received');
+  const changeLine = overlay.querySelector('#change-line');
+  const confirmBtn = overlay.querySelector('#confirm-pay-btn');
+
+  function updateChange(){
+    if(selectedMethod!=='cash'){
+      confirmBtn.disabled = false;
+      changeLine.textContent='';
+      return;
+    }
+    const received = parseFloat(cashInput.value)||0;
+    if(received <= 0){
+      changeLine.className='change-line';
+      changeLine.textContent='أدخل المبلغ المستلم';
+      confirmBtn.disabled = true;
+      return;
+    }
+    const diff = received - total;
+    if(diff < 0){
+      changeLine.className='change-line bad';
+      changeLine.textContent = `ناقص ${Math.abs(diff).toFixed(2)} ر.س`;
+      confirmBtn.disabled = true;
+    } else {
+      changeLine.className='change-line good';
+      changeLine.textContent = `الباقي للعميل: ${diff.toFixed(2)} ر.س`;
+      confirmBtn.disabled = false;
+    }
+  }
+
+  overlay.querySelectorAll('.pay-method').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      selectedMethod = btn.dataset.id;
+      overlay.querySelectorAll('.pay-method').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      cashSection.style.display = selectedMethod==='cash' ? 'block' : 'none';
+      updateChange();
+    });
+  });
+
+  cashInput.addEventListener('input', updateChange);
+  updateChange();
+
+  overlay.querySelector('#pay-back').addEventListener('click', ()=>{
+    document.body.removeChild(overlay);
+  });
+
+  confirmBtn.addEventListener('click', async ()=>{
+    const received = selectedMethod==='cash' ? (parseFloat(cashInput.value)||0) : total;
+    const change = selectedMethod==='cash' ? received-total : 0;
+    document.body.removeChild(overlay);
+    await finalizeSale(selectedMethod, received, change);
+  });
+}
+
+async function finalizeSale(method, received, change){
+  const ids = Object.keys(cart).filter(id=>cart[id]>0);
+  const { totalItems, subtotal, discountAmount, tax, total } = calcTotals();
+  const now = new Date();
+  const orderNo = Math.floor(1000+Math.random()*9000);
+
+  const lines = ids.map(id=>{
+    const item = itemById(Number(id));
+    return { name:item.name, qty:cart[id], price:item.price, lineTotal:item.price*cart[id] };
+  });
+
+  const order = {
+    orderNo, timestamp: now.toISOString(),
+    lines, totalItems, subtotal, discountAmount, tax, total,
+    method, received, change
+  };
+
+  // save to persistent storage (best-effort)
+  try{
+    let history = [];
+    try{
+      const res = await window.storage.get('sales-history', false);
+      if(res && res.value) history = JSON.parse(res.value);
+    }catch(e){ /* no history yet */ }
+    history.push(order);
+    await window.storage.set('sales-history', JSON.stringify(history), false);
+  }catch(e){
+    console.error('Storage error:', e);
+    showToast('تعذر حفظ الفاتورة في السجل');
+  }
+
+  showReceipt(order);
+}
+
+function showReceipt(order){
+  const methodLabel = PAYMENT_METHODS.find(m=>m.id===order.method)?.label || order.method;
+  const dateStr = new Date(order.timestamp).toLocaleDateString('ar-SA');
+  const timeStr = new Date(order.timestamp).toLocaleTimeString('ar-SA', {hour:'2-digit', minute:'2-digit'});
+
+  const linesHtml = order.lines.map(l =>
+    `<div class="r-line"><span class="lname">${l.name} × ${l.qty}</span><span class="mono">${l.lineTotal.toFixed(2)}</span></div>`
+  ).join('');
+
+  const discountHtml = order.discountAmount>0
+    ? `<div class="r-line"><span>الخصم</span><span class="mono">-${order.discountAmount.toFixed(2)} ر.س</span></div>`
+    : '';
+  const cashHtml = order.method==='cash'
+    ? `<div class="r-line"><span>المستلم</span><span class="mono">${order.received.toFixed(2)} ر.س</span></div>
+       <div class="r-line"><span>الباقي</span><span class="mono">${order.change.toFixed(2)} ر.س</span></div>`
+    : '';
+
+  const overlay = document.createElement('div');
+  overlay.className='overlay';
+  overlay.innerHTML = `
+    <div class="receipt-card">
+      <div class="r-center">
+        <div class="r-title">مقهى الزاوية</div>
+        <div class="r-sub">فاتورة رقم #${order.orderNo} — ${dateStr} ${timeStr}</div>
+        <div class="r-sub">طريقة الدفع: ${methodLabel}</div>
+      </div>
+      <div class="r-dash"></div>
+      ${linesHtml}
+      <div class="r-dash"></div>
+      <div class="r-line"><span>عدد القطع</span><span class="mono">${order.totalItems}</span></div>
+      <div class="r-line"><span>المجموع الفرعي</span><span class="mono">${order.subtotal.toFixed(2)} ر.س</span></div>
+      ${discountHtml}
+      <div class="r-line"><span>الضريبة (15%)</span><span class="mono">${order.tax.toFixed(2)} ر.س</span></div>
+      <div class="r-dash"></div>
+      <div class="r-line r-big"><span>الإجمالي</span><span class="mono">${order.total.toFixed(2)} ر.س</span></div>
+      ${cashHtml}
+      <div class="r-center r-sub" style="margin-top:14px;">شكراً لزيارتكم ☕</div>
+      <button class="r-close">إغلاق وبدء فاتورة جديدة</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.querySelector('.r-close').addEventListener('click', ()=>{
+    document.body.removeChild(overlay);
+    cart = {};
+    discount = { type:'percent', value:0 };
+    document.getElementById('discount-value').value='';
+    renderCart();
+  });
+}
+
+async function showHistory(){
+  const overlay = document.createElement('div');
+  overlay.className='overlay';
+  overlay.innerHTML = `
+    <div class="history-card">
+      <div class="r-title" style="margin-bottom:14px;">سجل المبيعات</div>
+      <div id="hist-body">جارٍ التحميل...</div>
+      <button class="r-close" id="hist-close" style="margin-top:16px;">إغلاق</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#hist-close').addEventListener('click', ()=>{
+    document.body.removeChild(overlay);
+  });
+
+  const body = overlay.querySelector('#hist-body');
+  try{
+    let history = [];
+    try{
+      const res = await window.storage.get('sales-history', false);
+      if(res && res.value) history = JSON.parse(res.value);
+    }catch(e){ /* no history yet */ }
+
+    if(history.length===0){
+      body.innerHTML = `<div class="hist-empty">لا توجد مبيعات مسجّلة بعد</div>`;
+      return;
+    }
+
+    const totalRevenue = history.reduce((s,o)=>s+o.total,0);
+    const rows = history.slice().reverse().slice(0,50).map(o=>{
+      const d = new Date(o.timestamp);
+      const methodLabel = PAYMENT_METHODS.find(m=>m.id===o.method)?.label || o.method;
+      return `
+        <div class="hist-row">
+          <div>
+            <div>فاتورة #${o.orderNo}</div>
+            <div class="meta">${d.toLocaleDateString('ar-SA')} ${d.toLocaleTimeString('ar-SA',{hour:'2-digit',minute:'2-digit'})} — ${methodLabel}</div>
+          </div>
+          <div class="mono" style="font-weight:700;">${o.total.toFixed(2)} ر.س</div>
+        </div>
+      `;
+    }).join('');
+
+    body.innerHTML = `
+      <div class="hist-summary">
+        <div class="hist-stat"><div class="n mono">${history.length}</div><div class="l">عدد الفواتير</div></div>
+        <div class="hist-stat"><div class="n mono">${totalRevenue.toFixed(2)}</div><div class="l">إجمالي الإيرادات (ر.س)</div></div>
+      </div>
+      ${rows}
+    `;
+  }catch(e){
+    console.error(e);
+    body.innerHTML = `<div class="hist-empty">تعذر تحميل السجل</div>`;
+  }
+}
+
+function tickClock(){
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('ar-SA', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+setInterval(tickClock, 1000);
+tickClock();
+
+renderCats();
+renderGrid();
+renderCart();
+</script>
+</body>
+</html>
